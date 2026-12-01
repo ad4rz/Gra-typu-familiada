@@ -1,21 +1,35 @@
-# Familiada Weselna — aplikacja desktopowa (Electron, 2 okna)
+# Familiada Weselna
 
-Gra imprezowa w stylu „Familiady” do prowadzenia zabawy na weselu. Aplikacja
-uruchamia się w **dwóch osobnych oknach**:
+Aplikacja desktopowa (Electron) z grą w stylu „Familiady”, stworzona do prowadzenia zabawy na weselu. Działa w dwóch oknach: **Panel Prowadzącego** dla wodzireja i **Plansza** wyświetlana gościom na projektorze. Całość działa offline.
 
-1. **Panel Prowadzącego** — okno sterujące (dla wodzireja/starosty): tu
-   konfigurujesz grę, odsłaniasz odpowiedzi, przyznajesz punkty, dodajesz X.
-2. **Plansza** — okno wyłącznie do wyświetlania (dla gości/na projektor):
-   pokazuje tablicę z odpowiedziami, wyniki, X-y — bez żadnych przycisków
-   sterujących. Aktualizuje się automatycznie na żywo, gdy prowadzący coś
-   kliknie w swoim oknie.
+![Electron](https://img.shields.io/badge/Electron-31-47848F?logo=electron&logoColor=white)
+![Platformy](https://img.shields.io/badge/platformy-Windows%20%7C%20macOS-lightgrey)
+![Licencja](https://img.shields.io/badge/licencja-MIT-green)
 
-Oba okna komunikują się przez Electron IPC (nie przez internet, nie przez
-przeglądarkę) — działają w pełni offline.
+## Jak to działa
+
+| Okno | Dla kogo | Zawartość |
+| --- | --- | --- |
+| **Panel Prowadzącego** | wodzirej / starosta | konfiguracja gry, odsłanianie odpowiedzi, przyznawanie punktów, dodawanie X, edytor pytań, ustawienia ekranów |
+| **Plansza** | goście (projektor) | tablica odpowiedzi, wyniki drużyn i błędy – bez żadnych przycisków sterujących |
+
+Okna komunikują się przez Electron IPC. Stan gry jest wysyłany z panelu na planszę na żywo, bez internetu i bez przeglądarki. Dźwięki odtwarzane są tylko w oknie prowadzącego.
+
+## Funkcje
+
+- **Przebieg gry** – ekran konfiguracji (nazwy drużyn, wybór i kolejność pytań) → rundy → ekran zwycięzcy z konfetti lub remisem.
+- **Rundy** – odsłanianie odpowiedzi, pula punktów, mnożnik rundy, do 3 błędów (X), przejście do poprzedniej i następnej rundy, ręczna korekta punktów drużyn.
+- **Edytor pytań** – dodawanie, usuwanie i edycja pytań oraz odpowiedzi z punktacją. Zachowuje pozycję przewijania i kursora podczas edycji.
+- **Bank pytań** – autozapis w katalogu danych użytkownika (przeżywa restart), import i eksport do pliku JSON przez natywne okna systemowe. Aplikacja startuje z gotowym zestawem 6 pytań weselnych, w tym finałowym.
+- **Obsługa ekranów** – tryb automatyczny (plansza trafia na drugi monitor lub projektor w pełnym ekranie, a przy jednym ekranie okna układają się obok siebie bez nakładania) albo ręczny wybór monitora i trybu pełnoekranowego dla każdego okna. Ustawienia są zapamiętywane.
+- **Skróty** – `F11` przełącza pełny ekran, `Esc` z niego wychodzi (osobno dla każdego okna).
+- **Odporność na pomyłki** – zamknięta przez przypadek plansza wraca przyciskiem **„Pokaż okno Planszy”** z aktualnym stanem gry.
+- **Dźwięk** – efekty poprawnej i błędnej odpowiedzi z plików MP3, z syntetycznym zapasem (Web Audio), gdy pliku brakuje; przełącznik wyciszenia w panelu.
 
 ## Wymagania
 
-- [Node.js](https://nodejs.org) 18+ (zawiera `npm`)
+- [Node.js](https://nodejs.org) 18 lub nowszy (zawiera `npm`)
+- Windows lub macOS do uruchomienia gotowej aplikacji
 
 ## Uruchomienie w trybie deweloperskim
 
@@ -24,90 +38,50 @@ npm install
 npm start
 ```
 
-Otworzą się od razu dwa okna. Jeśli komputer wykryje drugi monitor/projektor,
-okno Planszy samo się na nim otworzy w pełnym ekranie — jeśli nie, przeciągnij
-je ręcznie na projektor i wciśnij `F11` (pełny ekran działa niezależnie dla
-każdego okna, `Esc` wychodzi z pełnego ekranu).
+Otworzą się oba okna. Przy dwóch monitorach plansza sama przejdzie na drugi ekran.
 
-Jeśli ktoś przypadkiem zamknie okno Planszy, w Panelu Prowadzącego kliknij
-**„🖥️ Pokaż okno Planszy”** — otworzy się ono ponownie z aktualnym stanem gry.
-Zamknięcie okna Prowadzącego kończy całą aplikację (razem z Planszą).
+## Budowanie wersji instalacyjnej
+
+```bash
+npm run dist:win            # Windows: instalator NSIS + wersja portable (x64)
+npm run dist:win:portable   # tylko wersja portable – wygodna na pendrive
+npm run dist:mac            # macOS: DMG + ZIP (x64 i arm64)
+```
+
+Gotowe pliki trafiają do katalogu `release/`. Budowanie najpewniej działa na docelowym systemie (cross-build bywa zawodny).
+
+### Automatyczny build w chmurze
+
+Workflow GitHub Actions (`.github/workflows/build.yml`) buduje aplikację na `windows-latest` i `macos-latest` przy każdym pushu na `main` oraz ręcznie z zakładki **Actions**. Gotowe pliki są dostępne jako artefakty (`familiada-weselna-windows`, `familiada-weselna-macos`).
+
+> **Uwaga:** aplikacja nie jest podpisana certyfikatem. Windows SmartScreen może pokazać ostrzeżenie („Więcej informacji” → „Uruchom mimo to”), a macOS zablokować pierwsze uruchomienie (prawy przycisk na aplikacji → „Otwórz”).
 
 ## Struktura projektu
 
 ```
-familiada-electron/
-├── package.json          ← konfiguracja npm + electron-builder (build .exe)
-├── main.js                 ← proces główny: tworzy 2 okna, przekazuje stan gry
-│                              między nimi przez IPC, obsługuje dialogi plików
-├── preload.js               ← bezpieczny "most" (contextBridge) do obu okien
+.
+├── main.js                  # proces główny: okna, układ na ekranach, IPC, dialogi plików, zapis danych
+├── preload.js               # bezpieczny most (contextBridge) między procesem głównym a oknami
 ├── src/
-│   ├── host.html              ← struktura okna Prowadzącego
-│   ├── host-renderer.js        ← cała logika gry: rundy, punkty, X, edytor pytań,
-│   │                              dźwięki (dźwięk gra tylko w tym oknie)
-│   ├── board.html              ← struktura okna Planszy (tylko wyświetlanie)
-│   ├── board-renderer.js        ← odbiera stan gry przez IPC i renderuje planszę
-│   └── style.css                 ← wspólny styl obu okien
-└── assets/                        ← tu możesz wrzucić własną ikonę aplikacji
+│   ├── host.html            # struktura okna prowadzącego
+│   ├── host-renderer.js     # logika gry: rundy, punkty, X, edytor pytań, dźwięk
+│   ├── board.html           # struktura okna planszy (tylko wyświetlanie)
+│   ├── board-renderer.js    # odbiera stan gry przez IPC i rysuje planszę
+│   ├── style.css            # wspólny styl obu okien
+│   └── Minecraft.ttf        # czcionka planszy
+├── assets/                  # ikony, logo, dźwięki (MP3)
+├── .github/workflows/       # CI: build Windows i macOS
+└── package.json             # konfiguracja npm i electron-builder
 ```
 
-## Budowanie pliku `.exe`
+## Bezpieczeństwo
 
-```bash
-npm install
-npm run dist:win
-```
+Okna działają z izolacją kontekstu: dostęp do systemu plików i dialogów jest wystawiony wyłącznie przez wąskie API w `preload.js` (`contextBridge`), a strony mają restrykcyjną politykę Content-Security-Policy.
 
-W folderze `release/` znajdziesz instalator NSIS oraz wersję **portable**
-(uruchamiana bez instalacji — wygodna na pendrive na wesele).
+## Dane aplikacji
 
-> Budowanie `.exe` najpewniej działa uruchomione bezpośrednio na Windows.
-> Cross-build z Linuksa/macOS bywa kapryśny. Mogę przygotować gotowy workflow
-> GitHub Actions budujący `.exe` automatycznie w chmurze (`windows-latest`),
-> jeśli nie masz Windows pod ręką.
+Bank pytań (`pytania-bank.json`) i ustawienia ekranów (`display-settings.json`) są zapisywane w katalogu danych użytkownika (np. `%APPDATA%\familiada-weselna` na Windows), a nie w folderze instalacyjnym.
 
-## Własna ikona aplikacji
+## Autor i licencja
 
-1. Przygotuj `icon.ico` (min. 256×256).
-2. Wrzuć do `assets/icon.ico`.
-3. W `package.json`, w `"build" → "win"`, dodaj: `"icon": "assets/icon.ico"`.
-
-## Poprawka: nie dało się nic wpisać (nazwy drużyn, edytor pytań)
-
-Przyczyną nie był brak logiki wpisywania, tylko **fokus klawiatury na złym oknie**.
-Oba okna startowały jednocześnie, a stworzone jako drugie okno Planszy zabierało
-fokus (i na pojedynczym monitorze mogło nawet nachodzić na okno Prowadzącego),
-więc kliknięcia trafiały w pole tekstowe, ale klawiatura „mówiła” do okna Planszy,
-które nie ma żadnych pól tekstowych. Naprawione w `main.js`:
-
-- okno Planszy jest teraz tworzone jako **niewidoczne** i pokazywane przez
-  `showInactive()`, które **nie** zabiera fokusu,
-- fokus jest jawnie ustawiany z powrotem na okno Prowadzącego zaraz po pokazaniu Planszy,
-- oba okna są automatycznie **rozmieszczane obok siebie bez nakładania się**
-  (Prowadzący po lewej, Plansza po prawej), jeśli wykryto tylko jeden ekran;
-  przy dwóch ekranach Plansza trafia w pełnym ekranie na drugi monitor.
-
-## Poprawka: „ekran wracał do góry” w edytorze pytań
-
-Wcześniej każde kliknięcie „+ Dodaj odpowiedź” / „🗑️ Usuń pytanie” w edytorze
-przebudowywało cały modal od zera, przez co przewijanie wracało na sam
-początek listy pytań. Teraz `renderEditor()` zapamiętuje pozycję przewijania
-(i aktywne pole tekstowe z pozycją kursora) tuż przed przebudową HTML-a,
-a zaraz po niej przywraca je z powrotem — dzięki temu edycja długiej listy
-pytań nie wyrzuca Cię już na górę.
-
-## Import / eksport pytań
-
-W Panelu Prowadzącego import/eksport JSON korzysta z natywnych okien
-dialogowych systemu Windows (zapisz/otwórz), obsługiwanych przez `main.js`
-przez bezpieczny kanał IPC.
-
-## Dlaczego Electron, a nie Tauri?
-
-Tauri (Rust + WebView systemowy) daje dużo lżejszy plik `.exe`, ale wymaga
-toolchainu Rust i — przy cross-buildzie z Linuksa/macOS — bywa niestabilny
-poza samym Windowsem. Ten sam model dwuokienkowy (IPC między oknem
-Prowadzącego a Planszą) da się przenieść na Tauri: zamiast Electron IPC
-użyłbyś zdarzeń Tauri (`emit`/`listen`) między webview'ami. Mogę przygotować
-pełny projekt Tauri jako kolejny krok, jeśli zależy Ci na jak najmniejszym
-pliku wynikowym.
+Adrian Węglarz – licencja MIT.
