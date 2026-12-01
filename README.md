@@ -48,14 +48,6 @@ npm run dist:win:portable   # tylko wersja portable – wygodna na pendrive
 npm run dist:mac            # macOS: DMG + ZIP (x64 i arm64)
 ```
 
-Gotowe pliki trafiają do katalogu `release/`. Budowanie najpewniej działa na docelowym systemie (cross-build bywa zawodny).
-
-### Automatyczny build w chmurze
-
-Workflow GitHub Actions (`.github/workflows/build.yml`) buduje aplikację na `windows-latest` i `macos-latest` przy każdym pushu na `main` oraz ręcznie z zakładki **Actions**. Gotowe pliki są dostępne jako artefakty (`familiada-weselna-windows`, `familiada-weselna-macos`).
-
-> **Uwaga:** aplikacja nie jest podpisana certyfikatem. Windows SmartScreen może pokazać ostrzeżenie („Więcej informacji” → „Uruchom mimo to”), a macOS zablokować pierwsze uruchomienie (prawy przycisk na aplikacji → „Otwórz”).
-
 ## Struktura projektu
 
 ```
@@ -73,10 +65,6 @@ Workflow GitHub Actions (`.github/workflows/build.yml`) buduje aplikację na `wi
 ├── .github/workflows/       # CI: build Windows i macOS
 └── package.json             # konfiguracja npm i electron-builder
 ```
-
-## Bezpieczeństwo
-
-Okna działają z izolacją kontekstu: dostęp do systemu plików i dialogów jest wystawiony wyłącznie przez wąskie API w `preload.js` (`contextBridge`), a strony mają restrykcyjną politykę Content-Security-Policy.
 
 ## Dane aplikacji
 
